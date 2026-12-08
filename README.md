@@ -179,3 +179,21 @@ python3 -m unittest discover -s tests -v
 ## License
 
 MIT — see [LICENSE](LICENSE).
+
+
+## FAQ
+### How do I merge and clean weekly CSV exports from different systems?
+
+Use the merge command to join exports on a key (mismatched key names like OID vs order_id can be mapped), then clean with a JSON config that dedupes rows and normalizes amounts, dates, and emails. The demo runs this end to end on two dirty sales CSVs and prints a comparison report.
+### How do I stop bad rows from reaching my reports?
+
+Run validate with a rules file (value ranges, required fields, cross-field rules like end >= start). In strict mode invalid rows are rejected to a separate file with reasons, so reports only ever see clean data.
+### Can it run on a schedule?
+
+Yes — the schedule command creates a task file (daily/weekly, chosen hour) and run-task executes it, producing the cleaned output plus a before/after report each run. Pair it with cron or Windows Task Scheduler.
+### Does it work with Excel .xlsx files?
+
+It is CSV-first by design: use Save As → CSV in Excel/Google Sheets, then run the pipeline. An optional openpyxl enhancement can be added by users, but the tool never depends on it.
+---
+
+*Need this adapted to your files and rules, or done for you? Custom service: [Data Cleaning — Excel/CSV to analysis-ready files](https://www.fiverr.com/dishaodev/clean-your-messy-excel-or-csv-data-and-return-a-tidy-analysis-ready-file) (from $30). Related open-source tools: [data-quality-checker](https://github.com/xx6708603-sys/data-quality-checker), [mcp-csv-cleaner](https://github.com/xx6708603-sys/mcp-csv-cleaner), [sales-report-automation](https://github.com/xx6708603-sys/sales-report-automation).*

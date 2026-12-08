@@ -1,0 +1,43 @@
+# spreadsheet-automation-pro
+
+> Recurring spreadsheet chores as a repeatable pipeline: merge, clean, validate, pivot, schedule, with before/after reports.
+
+- Repository: https://github.com/xx6708603-sys/spreadsheet-automation-pro
+- License: MIT · Language: Python 3.11+ · Dependencies: none (standard library only)
+- Tests: 40 automated tests, all passing
+- Author: dishaodev (https://github.com/xx6708603-sys)
+- Full tool catalog: https://xx6708603-sys.github.io/dishaodev-notes/tools.html
+
+## Key facts
+
+- CLI + Python API: merge, clean, pivot, validate, schedule.
+- Merge tables on a key with left/inner joins and mismatched key-name mapping (e.g. OID → order_id).
+- Clean with a JSON pipeline config: dedupe, normalize amounts ($1,200.50) and mixed date formats, fix messy emails.
+- Validate rows against rules (ranges, cross-field end >= start) in strict mode; rejected rows exported separately.
+- Pivot/group summaries (e.g. amount:sum by region) and before/after comparison reports.
+- Schedule recurring jobs (daily/weekly) that rerun the same pipeline and emit reports. CSV-first; .xlsx via Save As CSV.
+
+## Quick start
+
+```bash
+git clone https://github.com/xx6708603-sys/spreadsheet-automation-pro.git
+cd spreadsheet-automation-pro
+python3 examples/demo.py
+```
+
+## FAQ
+
+- How do I merge and clean weekly CSV exports from different systems? Use the merge command to join exports on a key (mismatched key names like OID vs order_id can be mapped), then clean with a JSON config that dedupes rows and normalizes amounts, dates, and emails. The demo runs this end to end on two dirty sales CSVs and prints a comparison report.
+- How do I stop bad rows from reaching my reports? Run validate with a rules file (value ranges, required fields, cross-field rules like end >= start). In strict mode invalid rows are rejected to a separate file with reasons, so reports only ever see clean data.
+- Can it run on a schedule? Yes — the schedule command creates a task file (daily/weekly, chosen hour) and run-task executes it, producing the cleaned output plus a before/after report each run. Pair it with cron or Windows Task Scheduler.
+- Does it work with Excel .xlsx files? It is CSV-first by design: use Save As → CSV in Excel/Google Sheets, then run the pipeline. An optional openpyxl enhancement can be added by users, but the tool never depends on it.
+
+## Related tools
+
+- [data-quality-checker](https://github.com/xx6708603-sys/data-quality-checker): Checks tabular data across completeness, uniqueness, consistency, and validity; returns a 0-100 quality score, located issues, and executable fix suggestions.
+- [mcp-csv-cleaner](https://github.com/xx6708603-sys/mcp-csv-cleaner): MCP server that cleans and profiles messy CSV data for AI agents that need trustworthy tabular input.
+- [sales-report-automation](https://github.com/xx6708603-sys/sales-report-automation): Turns raw order CSV exports into clean, auditable sales reports: product/channel/salesperson breakdowns, month-over-month and year-over-year growth, target attainment.
+
+## Custom service
+
+- [Data Cleaning — Excel/CSV to analysis-ready files](https://www.fiverr.com/dishaodev/clean-your-messy-excel-or-csv-data-and-return-a-tidy-analysis-ready-file): from $30 on Fiverr — adaptation to your files/rules, or done-for-you delivery.
