@@ -1,5 +1,7 @@
 # Spreadsheet Automation Pro
 
+[![Tests](https://github.com/xx6708603-sys/spreadsheet-automation-pro/actions/workflows/tests.yml/badge.svg)](https://github.com/xx6708603-sys/spreadsheet-automation-pro/actions/workflows/tests.yml) ![License: MIT](https://img.shields.io/badge/license-MIT-green) ![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue)
+
 Zero-dependency Python 3.11+ automation for recurring spreadsheet chores. Built for ops, finance, and admin teams who clean, merge, validate, and summarize the same CSV exports every week — and want a repeatable pipeline instead of manual copy-paste.
 
 ## Use cases
