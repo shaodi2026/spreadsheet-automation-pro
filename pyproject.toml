@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "spreadsheet-automation-pro"
-version = "0.1.0"
-description = "Zero-dependency spreadsheet automation: merge, clean, pivot, validate, schedule"
+version = "2.0.0"
+description = "Zero-dependency spreadsheet automation: formulas with incremental recalculation, joins, merge, clean, pivot, validate, schedule"
 requires-python = ">=3.11"
 license = {text = "MIT"}
 dependencies = []

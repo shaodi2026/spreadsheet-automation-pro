@@ -1,42 +1,64 @@
 # spreadsheet-automation-pro
 
-> Recurring spreadsheet chores as a repeatable pipeline: merge, clean, validate, pivot, schedule, with before/after reports.
+> Zero-dependency spreadsheet automation in pure Python: clean, merge, join, validate and summarize recurring CSV exports, and evaluate real cell formulas with a dependency graph, cycle detection and incremental recalculation.
 
-- Repository: https://github.com/xx6708603-sys/spreadsheet-automation-pro
-- License: MIT · Language: Python 3.11+ · Dependencies: none (standard library only)
-- Tests: 40 automated tests, all passing
-- Author: dishaodev (https://github.com/xx6708603-sys)
-- Full tool catalog: https://xx6708603-sys.github.io/dishaodev-notes/tools.html
+- Repository: https://github.com/shaodi2026/spreadsheet-automation-pro
+- Version: 2.0.0 · License: MIT · Language: Python 3.11+ · Dependencies: none (standard library only)
+- Tests: 149 automated tests, all passing (including randomized oracle tests)
+- Author: dishaodev (https://github.com/shaodi2026)
+- Full tool catalog: https://shaodi2026.github.io/dishaodev-notes/tools.html
 
 ## Key facts
 
-- CLI + Python API: merge, clean, pivot, validate, schedule.
+- CLI + Python API: merge, join, sheet (formula evaluation), clean, pivot, validate, schedule.
+- Formula engine (v2): cell formulas like =A1+B2 and =SUM(A1:A5) with arithmetic, comparisons, ranges and functions (SUM, AVERAGE, MIN, MAX, COUNT, IF, ROUND, ...), evaluated in topological order over a dependency graph.
+- Cycle detection reports the full cycle path (e.g. A1 -> B2 -> A1); division by zero gives #DIV/0!, missing references give #REF! — explicit error values, never a crash.
+- Incremental recalculation: editing a cell recomputes only its transitive dependents and reports the recomputed/changed cells; randomized tests prove results identical to full recalculation. A tail edit on a 10,000-cell chain recomputes 1 cell in ~0.01 ms vs ~34 ms for full recalculation (measured locally, benchmarks/bench.py).
+- Joins (v2): inner/left/right/full, multi-column keys, different key names per side (order_id vs OID), configurable key normalization (strip, case-fold, numeric), column-conflict suffixes, and Cartesian-explosion guards that reject runaway duplicate-key expansion before building rows.
 - Merge tables on a key with left/inner joins and mismatched key-name mapping (e.g. OID → order_id).
 - Clean with a JSON pipeline config: dedupe, normalize amounts ($1,200.50) and mixed date formats, fix messy emails.
 - Validate rows against rules (ranges, cross-field end >= start) in strict mode; rejected rows exported separately.
 - Pivot/group summaries (e.g. amount:sum by region) and before/after comparison reports.
 - Schedule recurring jobs (daily/weekly) that rerun the same pipeline and emit reports. CSV-first; .xlsx via Save As CSV.
+- Benchmarks (measured locally, Python 3.12.3): 10,000-cell formula chain build+evaluate 174.00 ms; 5,000 x 5,000 inner join 16.14 ms.
 
 ## Quick start
 
 ```bash
-git clone https://github.com/xx6708603-sys/spreadsheet-automation-pro.git
+git clone https://github.com/shaodi2026/spreadsheet-automation-pro.git
 cd spreadsheet-automation-pro
 python3 examples/demo.py
+```
+
+```python
+from spreadsheet_automation_pro import Sheet, join_tables
+
+sheet = Sheet()
+sheet.set("A1", 1200.5)
+sheet.set("A2", "=A1*2")
+sheet.get("A2")            # 2401.0
+report = sheet.set("A1", 10)
+report.recomputed          # ['A2'] — only downstream cells recalculated
+
+headers, rows = join_tables(left, right, on="order_id", how="full")
 ```
 
 ## FAQ
 
 - How do I merge and clean weekly CSV exports from different systems? Use the merge command to join exports on a key (mismatched key names like OID vs order_id can be mapped), then clean with a JSON config that dedupes rows and normalizes amounts, dates, and emails. The demo runs this end to end on two dirty sales CSVs and prints a comparison report.
+- What is the difference between merge and the new join? Merge is the v1 key-aligned combiner (one row per key, first occurrence wins). Join is a true relational join: duplicate keys expand, all four join types are supported, keys can be multi-column and normalized, and an explosion guard stops accidental Cartesian blow-ups.
+- How does incremental recalculation know what to recompute? Formula references form a dependency graph; setting a cell walks the reverse map to its transitive dependents and recomputes exactly those, in topological order, reporting the recomputed and changed cells.
+- What happens when formulas form a cycle or divide by zero? Nothing crashes: cycle cells get a #CYCLE! error with the full cycle path, division by zero gives #DIV/0!, and unset references give #REF!. Errors propagate to dependents and clear once the cause is fixed.
+- Can it evaluate formulas already in my CSV? Yes — the sheet CLI command treats cells starting with = as formulas, evaluates them via the dependency graph, writes computed values, and reports any cycles or errors.
 - How do I stop bad rows from reaching my reports? Run validate with a rules file (value ranges, required fields, cross-field rules like end >= start). In strict mode invalid rows are rejected to a separate file with reasons, so reports only ever see clean data.
 - Can it run on a schedule? Yes — the schedule command creates a task file (daily/weekly, chosen hour) and run-task executes it, producing the cleaned output plus a before/after report each run. Pair it with cron or Windows Task Scheduler.
-- Does it work with Excel .xlsx files? It is CSV-first by design: use Save As → CSV in Excel/Google Sheets, then run the pipeline. An optional openpyxl enhancement can be added by users, but the tool never depends on it.
+- Does it work with Excel .xlsx files? It is CSV-first by design: use Save As → CSV in Excel/Google Sheets, then run the pipeline. The tool never depends on openpyxl.
 
 ## Related tools
 
-- [data-quality-checker](https://github.com/xx6708603-sys/data-quality-checker): Checks tabular data across completeness, uniqueness, consistency, and validity; returns a 0-100 quality score, located issues, and executable fix suggestions.
-- [mcp-csv-cleaner](https://github.com/xx6708603-sys/mcp-csv-cleaner): MCP server that cleans and profiles messy CSV data for AI agents that need trustworthy tabular input.
-- [sales-report-automation](https://github.com/xx6708603-sys/sales-report-automation): Turns raw order CSV exports into clean, auditable sales reports: product/channel/salesperson breakdowns, month-over-month and year-over-year growth, target attainment.
+- [data-quality-checker](https://github.com/shaodi2026/data-quality-checker): Checks tabular data across completeness, uniqueness, consistency, and validity; returns a 0-100 quality score, located issues, and executable fix suggestions.
+- [mcp-csv-cleaner](https://github.com/shaodi2026/mcp-csv-cleaner): MCP server that cleans and profiles messy CSV data for AI agents that need trustworthy tabular input.
+- [sales-report-automation](https://github.com/shaodi2026/sales-report-automation): Turns raw order CSV exports into clean, auditable sales reports: product/channel/salesperson breakdowns, month-over-month and year-over-year growth, target attainment.
 
 ## Custom service
 

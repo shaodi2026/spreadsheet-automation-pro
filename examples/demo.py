@@ -1,4 +1,5 @@
-"""Demo: two dirty sales CSVs -> merge + clean + validate + pivot + report."""
+"""Demo: v1 pipeline (merge + clean + validate + pivot + report) plus the
+v2 formula engine, relational joins and incremental recalculation."""
 import sys, tempfile, os
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 from spreadsheet_automation_pro.io_utils import write_csv, read_csv
@@ -7,6 +8,8 @@ from spreadsheet_automation_pro.clean import clean_pipeline
 from spreadsheet_automation_pro.validate import validate_rows, format_report as vfmt
 from spreadsheet_automation_pro.pivot import group_aggregate, pivot_table
 from spreadsheet_automation_pro.report import compare_report, format_report
+from spreadsheet_automation_pro.formula import Sheet
+from spreadsheet_automation_pro.join import join_tables, JoinExplosionError
 
 def main():
     with tempfile.TemporaryDirectory() as d:
@@ -49,6 +52,67 @@ def main():
         print("\n=== Comparison report ===")
         rep=compare_report(mh,mr,ch,cr,info["steps"])
         print(format_report(rep))
+
+    print("\n=== Formulas: dependency graph + topological evaluation ===")
+    sheet = Sheet()
+    sheet.set_many({
+        "A1": 1200.5, "A2": 800, "A3": 0,          # cleaned amounts
+        "B1": 10, "B2": 5, "B3": 2,               # quantities
+        "C1": "=A1*B1", "C2": "=A2*B2", "C3": "=A3*B3",
+        "D1": "=SUM(C1:C3)",
+        "D2": "=IF(D1>10000,\"big\",\"small\")",
+        "D3": "=AVERAGE(A1:A3)",
+    })
+    for addr in ["C1", "C2", "C3", "D1", "D2", "D3"]:
+        print(f"{addr} = {sheet.raw(addr)!r} -> {sheet.get(addr)}")
+    print(f"dependencies of D1: {sorted(sheet.dependencies('D1'))}")
+    print(f"dependents of A1: {sorted(sheet.dependents('A1'))}")
+
+    print("\n=== Incremental recalculation ===")
+    report = sheet.set("A3", 250)
+    print(f"set A3=250 -> recomputed {report.recomputed} (count={report.recomputed_count})")
+    print(f"C3={sheet.get('C3')} D1={sheet.get('D1')} D2={sheet.get('D2')} D3={sheet.get('D3')}")
+    report = sheet.set("B2", 6)
+    print(f"set B2=6 -> recomputed {report.recomputed} (count={report.recomputed_count})")
+    print(f"D1={sheet.get('D1')} (full recalculation would recompute "
+          f"{sheet.evaluate_all().recomputed_count} cells)")
+
+    print("\n=== Cycle detection + error values ===")
+    sheet.set("E1", "=F1+1")
+    sheet.set("F1", "=E1+1")
+    print(f"cycles: {sheet.detect_cycles()}")
+    print(f"E1 -> {sheet.get('E1')}")
+    sheet.set("G1", "=1/0")
+    sheet.set("G2", "=Z9+1")
+    print(f"G1 (=1/0) -> {sheet.get('G1')}")
+    print(f"G2 (=Z9+1) -> {sheet.get('G2')}")
+
+    print("\n=== Join: full join with suffixes + key normalization ===")
+    orders = (["order_id", "region", "amount"], [
+        {"order_id": "1", "region": "North", "amount": "1200.5"},
+        {"order_id": "2", "region": "South", "amount": "800"},
+        {"order_id": "3", "region": "North", "amount": "250"},
+    ])
+    shipments = (["OID", "carrier", "amount"], [
+        {"OID": " 1", "carrier": "FastShip", "amount": "30"},
+        {"OID": "3", "carrier": "SlowBoat", "amount": "12"},
+        {"OID": "4", "carrier": "FastShip", "amount": "9"},
+    ])
+    jh, jr, stats = join_tables(orders, shipments, left_on="order_id",
+                                right_on="OID", how="full", return_stats=True)
+    print(f"Joined headers: {jh}")
+    for r in jr: print(r)
+    print(f"stats: matched={stats['matched_pairs']} left_only={stats['left_only']} "
+          f"right_only={stats['right_only']} output={stats['output_rows']}")
+
+    print("\n=== Join explosion guard ===")
+    dup_left = (["id", "v"], [{"id": "1", "v": str(i)} for i in range(20)])
+    dup_right = (["id", "w"], [{"id": "1", "w": str(i)} for i in range(20)])
+    try:
+        join_tables(dup_left, dup_right, on="id", max_group_product=100)
+        print("unexpected: join succeeded")
+    except JoinExplosionError as e:
+        print(f"blocked: {e}")
 
 if __name__=="__main__":
     main()
