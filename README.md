@@ -322,11 +322,11 @@ Yes — the schedule command creates a task file (daily/weekly, chosen hour) and
 
 It is CSV-first by design: use Save As → CSV in Excel/Google Sheets, then run the pipeline. The tool never depends on openpyxl, which keeps it installable anywhere Python 3.11+ runs.
 
-## Service delivery: Fiverr & Gumroad
+## Service delivery: Contra & Gumroad
 
 This repo is the delivery engine behind a spreadsheet data-cleaning service:
 
-- **Fiverr data-cleaning gigs**: client CSV/Excel exports are run through a configured pipeline (merge → clean → validate → pivot), and the client receives the cleaned file plus the before/after comparison report as proof of work. Rejected rows (strict mode) are returned for client review instead of being silently dropped.
+- **Contra data-cleaning services**: client CSV/Excel exports are run through a configured pipeline (merge → clean → validate → pivot), and the client receives the cleaned file plus the before/after comparison report as proof of work. Rejected rows (strict mode) are returned for client review instead of being silently dropped.
 - **Gumroad cleaning template pack**: the JSON pipeline configs, validation rule sets, and scheduled task templates in this repo form the core of a downloadable template pack (sales cleanup, finance reconciliation, ops reporting), so buyers can rerun the same pipelines on their own exports.
 
 Service model: configure once per client data shape, then rerun deterministically every period — the same code path powers one-off gigs and recurring scheduled jobs.
